@@ -40,8 +40,9 @@ npm test
 |---|---|
 | `test/custo.test.js` | encargos, provisões de 13º e férias, vale-transporte, validações, lançamento contábil |
 | `test/chat.test.js` | normalização de texto, escolha do procedimento certo, pergunta fora do escopo |
-| `test/prazos.test.js` | 5º dia útil, antecipação em fim de semana e feriado, virada de mês e ano, status das férias |
-| `test/cadastro.test.js` | CPF, validações, adicionar/editar/excluir, dados corrompidos, resumo da folha por cidade |
+| `test/prazos.test.js` | 5º dia útil (folha nunca em fim de semana), antecipação em fim de semana e feriado, virada de mês e ano, status das férias |
+| `test/assistente.test.js` | respostas com dados do cadastro, privacidade (CPF), falsos acertos, confirmação quando a evidência é fraca |
+| `test/cadastro.test.js` | CPF, validações, atestados (data futura, duplicado, sobreposição), adicionar/editar/excluir, dados corrompidos, resumo da folha por cidade |
 | `test/servidor.test.js` | página inicial, tipos de arquivo, 404 e bloqueio de acesso fora da pasta `public` |
 
 ## Estrutura
@@ -89,3 +90,26 @@ Lançamento contábil da provisão mensal: **D** Despesa com férias e 13º (e e
 - LGPD: CPF mascarado na lista, portal sem CPF, coleta mínima, exclusão apaga os atestados do colaborador, aviso de que os dados são fictícios e ficam só no navegador.
 - Desligados saem do portal, das férias e do custo da folha, mas ficam no histórico.
 - O custo da folha considera apenas colaboradores ativos, com as alíquotas padrão do simulador.
+
+## Atestados
+
+O portal recusa atestado com data futura, anterior à admissão, dias inválidos, repetido (mesma data) ou com período sobreposto a outro já enviado (`validarAtestado` em `cadastro.js`).
+
+## Assistente ligado ao cadastro
+
+O assistente responde em três níveis, nesta ordem:
+
+1. **Dados do cadastro:** férias de um colaborador, custo mensal e anual, custo da folha por cidade, listas por cidade ou cargo, ficha resumida.
+2. **Procedimento:** passo a passo com a fonte. Em FGTS, eSocial e folha, mostra também o próximo vencimento.
+3. **Sem certeza:** com só palavras genéricas, pede confirmação ("Você quis dizer...?"). Sem nenhuma correspondência, orienta consultar o contador.
+
+Cuidados: o assistente **nunca informa CPF**; desligados não aparecem nas listas; nome repetido gera pedido de nome completo.
+
+Novos procedimentos: Atestados e afastamentos, Vale-transporte e vale-refeição, 13º salário.
+Cada procedimento tem `palavras` (termos fortes) e `palavrasFracas` (termos genéricos que sozinhos não bastam).
+
+## Acesso demonstrativo (nova interface)
+
+Ao abrir o site, escolha **Gestor / RH** (senha `gestor123`) ou **Colaborador** (senha `colaborador123`). O gestor acessa os módulos administrativos; o colaborador vê somente o portal, com um colaborador fictício fixo para a demonstração. O botão **Sair** retorna ao login.
+
+**Atenção:** o login é uma simulação de interface no navegador, com credenciais públicas no JavaScript. Não constitui autenticação ou autorização de segurança; dados permanecem em `localStorage`, sem isolamento real entre usuários. Não inserir informações reais de funcionários. Para uso real, é necessário backend com autenticação, autorização por usuário, sessões seguras e banco de dados protegido.
