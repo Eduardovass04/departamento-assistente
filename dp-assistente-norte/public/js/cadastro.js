@@ -200,3 +200,38 @@ export function resumoFolha(lista, parametros = {}) {
     porCidade: [...porCidade.values()].sort((a, b) => b.totalMensal - a.totalMensal),
   };
 }
+
+/* ---------- Atestados ---------- */
+const DIAS_ATESTADO_MAX = 365;
+
+// Valida um atestado antes de guardar. Rejeita: data inválida, data futura, anterior à admissão,
+// dias fora do intervalo, atestado repetido (mesma data) e períodos que se sobrepõem a outro já enviado.
+// opcoes: { hoje (Date), existentes (atestados já enviados), admissao ('AAAA-MM-DD') }
+export function validarAtestado(dados, { hoje, existentes = [], admissao = null } = {}) {
+  const d = dados ?? {};
+  const erros = {};
+
+  if (!dataValida(d.data)) erros.data = 'Informe uma data de atestado válida.';
+  else if (hoje && d.data > formatarISO(hoje)) erros.data = 'A data do atestado não pode ser no futuro.';
+  else if (admissao && d.data < admissao) erros.data = 'A data do atestado é anterior à admissão do colaborador.';
+
+  const dias = Number(d.dias);
+  if (!Number.isInteger(dias) || dias < 1 || dias > DIAS_ATESTADO_MAX) {
+    erros.dias = `Informe de 1 a ${DIAS_ATESTADO_MAX} dias de afastamento (número inteiro).`;
+  }
+
+  if (!erros.data && !erros.dias) {
+    const inicio = parseData(d.data);
+    const fim = new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate() + dias - 1);
+    for (const a of existentes) {
+      if (!dataValida(a?.data)) continue;
+      const aInicio = parseData(a.data);
+      const aFim = new Date(aInicio.getFullYear(), aInicio.getMonth(), aInicio.getDate() + (Number(a.dias) || 1) - 1);
+      if (a.data === d.data) { erros.geral = 'Este atestado já foi enviado (mesma data).'; break; }
+      if (inicio <= aFim && aInicio <= fim) { erros.geral = 'O período deste atestado se sobrepõe a outro já enviado.'; break; }
+    }
+  }
+
+  if (Object.keys(erros).length) return { ok: false, erros };
+  return { ok: true, erros: {}, valores: { data: d.data, dias } };
+}

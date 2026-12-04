@@ -121,3 +121,191 @@ td.acoes { white-space: nowrap; }
 .aviso { padding: .7rem 1rem; border-radius: 6px; margin-bottom: 1rem; border-left: 4px solid var(--ok); background: #e6f3ec; }
 .privacidade ul { margin: 0 0 1rem 1.1rem; padding: 0; }
 .privacidade li { margin-bottom: .35rem; }
+
+.msg ul { margin: .4rem 0 .4rem 1.1rem; padding: 0; }
+.msg li { margin-bottom: .2rem; }
+
+/* Chat: avatares e indicador de digitação */
+.linha-msg { display: flex; align-items: flex-start; gap: .6rem; max-width: 94%; }
+.linha-msg.bot { align-self: flex-start; }
+.linha-msg.usuario { align-self: flex-end; flex-direction: row-reverse; }
+.linha-msg .msg { max-width: none; min-width: 0; align-self: auto; }
+.avatar { flex: 0 0 auto; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; }
+.avatar svg { width: 20px; height: 20px; }
+.avatar.bot { background: var(--pinheiro); color: var(--sinal); }
+.avatar.usuario { background: var(--sinal); color: #1b1400; }
+.so-leitor { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.pontos { display: flex; gap: 5px; align-items: center; height: 1.2rem; padding: 0 .2rem; }
+.pontos span { width: 8px; height: 8px; border-radius: 50%; background: var(--suave); animation: pulso 1s infinite ease-in-out; }
+.pontos span:nth-child(2) { animation-delay: .15s; }
+.pontos span:nth-child(3) { animation-delay: .3s; }
+@keyframes pulso { 0%, 60%, 100% { transform: translateY(0); opacity: .4; } 30% { transform: translateY(-4px); opacity: 1; } }
+input:disabled, button:disabled { opacity: .6; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) { .pontos span { animation: none; opacity: .7; } }
+
+/* ===== Novo visual: marinho + verde ===== */
+:root {
+  --pinheiro: #0e2438; --pinheiro-2: #19374f; --verde: #2e8b34; --verde-2: #247029;
+  --sinal: #f5a623; --azul: #2f7fd6; --giz: #f3f6f5; --linha: #dde5e3;
+  --serif: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+}
+body { grid-template-columns: 270px 1fr; }
+h1, h2, h3 { font-weight: 700; }
+.lateral { padding: 1.4rem 1rem 0; gap: .9rem; overflow: hidden; }
+.logo { display: flex; align-items: center; gap: .7rem; }
+.logo strong { font-size: 1.05rem; line-height: 1.25; }
+.lateral hr { width: 100%; border: 0; border-top: 1px solid #2b4a63; margin: .3rem 0; }
+.produto { display: flex; align-items: center; gap: .6rem; font-weight: 700; font-size: 1.1rem; padding: 0 .4rem; }
+#menu button { display: flex; align-items: center; gap: .75rem; border: 0; border-radius: 8px; padding: .7rem .8rem; }
+#menu button.ativo { background: var(--verde); border: 0; }
+#menu button:hover:not(.ativo) { background: var(--pinheiro-2); }
+.predio { margin: auto -1rem 0; width: calc(100% + 2rem); opacity: .9; }
+.aviso-lateral { display: none; }
+.coluna { min-width: 0; }
+.topo { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 1rem; padding: .8rem 1.5rem; background: #fff; border-bottom: 1px solid var(--linha); }
+.icone-botao { background: none; border: 0; color: var(--pinheiro); cursor: pointer; padding: .3rem; border-radius: 6px; position: relative; }
+.icone-botao:hover { background: var(--giz); }
+.sino .ponto { position: absolute; top: 2px; right: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--urgente); border: 2px solid #fff; }
+.busca-global { flex: 1; display: flex; align-items: center; gap: .6rem; max-width: 680px; border: 1px solid var(--linha); border-radius: 8px; padding: 0 .8rem; background: #fff; color: var(--suave); }
+.busca-global input { border: 0; outline: 0; padding: .6rem 0; flex: 1; background: none; }
+.busca-global:focus-within { border-color: var(--verde); box-shadow: 0 0 0 3px #2e8b3426; }
+kbd { font: inherit; font-size: .75rem; border: 1px solid var(--linha); border-radius: 5px; padding: .1rem .4rem; background: var(--giz); }
+.usuario { display: flex; align-items: center; gap: .6rem; margin-left: auto; padding-left: 1rem; border-left: 1px solid var(--linha); }
+.usuario strong { display: block; line-height: 1.1; }
+.usuario small { color: var(--suave); }
+.iniciais { width: 42px; height: 42px; border-radius: 50%; background: var(--verde); color: #fff; display: grid; place-items: center; font-weight: 700; }
+main { max-width: none; padding: 1.6rem 1.8rem 2.5rem; }
+h1 { border-left: 5px solid var(--verde); padding-left: .8rem; }
+.painel { border-radius: 12px; box-shadow: 0 2px 8px #0e243810; border: 1px solid #e6ecea; }
+button.botao { background: var(--verde); border-radius: 8px; }
+button.botao:hover { background: var(--verde-2); }
+button.botao.claro { background: #fff; color: var(--verde); border: 1px solid var(--verde); }
+button.botao.sinal { background: var(--verde); color: #fff; }
+.destaque { color: var(--pinheiro); font-weight: 800; }
+.avatar.bot { background: var(--pinheiro); color: #7bd17f; }
+.avatar.usuario { background: var(--verde); color: #fff; }
+.msg.usuario { background: var(--pinheiro); }
+.lancamento { border-left-color: var(--verde); }
+
+/* Painel */
+.cabeca { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+.hoje { display: flex; align-items: center; gap: .5rem; font-weight: 600; margin-top: .6rem; }
+.cards3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; margin-bottom: 1.1rem; }
+.cartao { display: flex; gap: .9rem; background: #fff; border-radius: 12px; padding: 1.1rem; box-shadow: 0 2px 8px #0e243810; border-left: 4px solid var(--verde); }
+.cartao.amarelo { border-left-color: var(--sinal); } .cartao.azul { border-left-color: var(--azul); }
+.cartao .quadro { flex: 0 0 auto; width: 52px; height: 52px; border-radius: 12px; display: grid; place-items: center; background: #e5f3e6; color: var(--verde); }
+.cartao.amarelo .quadro { background: #fdf0d8; color: #d98a00; } .cartao.azul .quadro { background: #e3eefb; color: var(--azul); }
+.cartao h2 { font-size: 1.05rem; margin: 0; } .cartao .grande { font-size: 2rem; font-weight: 800; margin: .1rem 0; }
+.cartao.verde .grande { color: var(--verde); }
+.pilula { display: inline-block; background: var(--urgente); color: #fff; border-radius: 999px; padding: .1rem .65rem; font-size: .8rem; font-weight: 700; margin-left: .4rem; }
+.demo { display: grid; grid-template-columns: 1fr minmax(220px, 40%); background: #fff; border-radius: 12px; box-shadow: 0 2px 8px #0e243810; overflow: hidden; margin-bottom: 1.1rem; border: 1px solid #e6ecea; }
+.demo > div { padding: 1.3rem; } .demo h2 { display: flex; align-items: center; gap: .5rem; color: var(--pinheiro); }
+.demo svg.ilustra { width: 100%; height: 100%; min-height: 160px; background: linear-gradient(135deg, #f5faf5, #e3f1e4); }
+.duas-col { display: grid; grid-template-columns: 1.1fr 1fr; gap: 1rem; }
+.acoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: .7rem; }
+.acao { display: flex; flex-direction: column; align-items: center; gap: .4rem; text-align: center; background: #eef6ee; border: 1px solid #dcebdc; border-radius: 10px; padding: .9rem .4rem; font: inherit; color: var(--pinheiro); cursor: pointer; }
+.acao:hover { background: #e1f0e2; border-color: var(--verde); } .acao .ico { color: var(--verde); width: 30px; height: 30px; }
+.alertas { list-style: none; margin: 0; padding: 0; }
+.alertas li { display: flex; align-items: center; gap: .7rem; padding: .65rem 0; border-bottom: 1px solid var(--linha); }
+.alertas li:last-child { border-bottom: 0; }
+.alertas .bola { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; background: var(--verde); }
+.alertas .bola.vm { background: var(--urgente); } .alertas .bola.am { background: var(--sinal); }
+.alertas .pilula { margin-left: auto; }
+.titulo-sec { display: flex; align-items: center; justify-content: space-between; margin-bottom: .6rem; } .titulo-sec h2 { display: flex; align-items: center; gap: .5rem; margin: 0; }
+.ver-todos { background: none; border: 0; color: var(--verde); font: inherit; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: .3rem; }
+@media (max-width: 900px) { body { grid-template-columns: 1fr; } .predio, .produto { display: none; } .duas-col, .demo { grid-template-columns: 1fr; } .usuario div { display: none; } kbd { display: none; } .topo { padding: .6rem 1rem; } }
+
+/* Login responsivo: identidade visual igual ao painel interno */
+body.sem-sessao > .lateral, body.sem-sessao > .coluna { display: none !important; }
+body.sem-sessao { display: block; }
+.acesso-overlay { display: none; }
+body.sem-sessao .acesso-overlay { display: block; min-height: 100vh; background: var(--giz); }
+.login-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(440px, 1fr); min-height: 100vh; }
+.login-apresentacao { display: flex; flex-direction: column; justify-content: space-between; gap: 4rem; padding: clamp(2rem, 5vw, 5rem); background: var(--pinheiro); color: #eaf3f1; position: relative; overflow: hidden; }
+.login-apresentacao::after { content: ''; position: absolute; width: 420px; height: 420px; border: 1px solid #ffffff20; border-radius: 50%; right: -190px; bottom: -180px; box-shadow: 0 0 0 65px #ffffff07, 0 0 0 135px #ffffff05; pointer-events: none; }
+.login-identidade { display: flex; align-items: center; gap: 1rem; position: relative; z-index: 1; }
+.login-logo { width: 56px; height: 52px; flex: none; }
+.login-identidade strong { font-family: var(--serif); font-size: 1.45rem; line-height: 1.15; }
+.login-apresentacao-corpo { max-width: 560px; position: relative; z-index: 1; }
+.login-sobre { font-size: .78rem; letter-spacing: .15em; font-weight: 700; color: #b2d5cb; }
+.login-apresentacao h2 { font-size: clamp(2.2rem, 3.5vw, 3.9rem); line-height: 1.12; margin: 1.2rem 0 1.5rem; }
+.login-apresentacao-corpo p { font-size: 1.06rem; color: #c3d9d5; max-width: 48ch; }
+.login-beneficios { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 2rem; }
+.login-beneficios span { border: 1px solid #ffffff35; padding: .55rem .8rem; border-radius: 6px; font-size: .88rem; }
+.login-apresentacao-rodape { color: #b2d5cb; font-size: .83rem; position: relative; z-index: 1; }
+.login-apresentacao-rodape span { padding: 0 .4rem; color: var(--sinal); }
+.login-area { display: flex; align-items: center; justify-content: center; padding: clamp(1.5rem, 5vw, 5rem); background: var(--giz); }
+.login-cartao { width: min(100%, 460px); color: var(--tinta); }
+.login-marca-mobile { display: none; }
+.login-etiqueta { display: inline-block; font-size: .76rem; font-weight: 800; letter-spacing: .13em; color: var(--pinheiro-2); margin-bottom: 1rem; }
+.login-cartao h1 { font-size: clamp(2rem, 3vw, 2.7rem); margin-bottom: .7rem; }
+.login-cartao > p { color: var(--suave); margin-bottom: 2rem; }
+.login-cartao form { display: grid; gap: 1.1rem; }
+.login-campo { display: grid; gap: .4rem; }
+.login-campo label { font-size: .9rem; margin: 0; }
+.login-cartao input, .login-cartao select { width: 100%; min-height: 49px; padding: .75rem .9rem; border: 1px solid var(--linha); border-radius: 7px; background: var(--papel); color: var(--tinta); }
+.login-cartao input:focus, .login-cartao select:focus { outline: 2px solid var(--pinheiro-2); outline-offset: 1px; }
+.login-erro { min-height: 1.2em; margin: -.3rem 0; color: var(--urgente); font-size: .85rem; }
+.login-entrar { width: 100%; display: flex; align-items: center; justify-content: center; gap: .8rem; padding: .85rem 1rem; border: 0; border-radius: 7px; background: var(--pinheiro); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.login-entrar:hover { background: var(--pinheiro-2); }
+.login-dicas { display: grid; gap: .35rem; margin: 2rem 0 1rem; padding: 1rem 1.15rem; border: 1px solid var(--linha); border-left: 3px solid var(--sinal); border-radius: 6px; background: var(--papel); font-size: .86rem; }
+.login-dicas strong { margin-bottom: .2rem; }
+.login-dicas code { color: var(--pinheiro-2); font-weight: 700; }
+.login-cartao > small { display: block; color: var(--suave); line-height: 1.55; }
+@media (max-width: 900px) {
+  .login-layout { grid-template-columns: 1fr; }
+  .login-apresentacao { padding: 1.5rem 2rem; gap: 0; }
+  .login-apresentacao-corpo, .login-apresentacao-rodape { display: none; }
+  .login-area { padding: 3rem 1.5rem; min-height: 65vh; }
+}
+@media (max-width: 520px) {
+  .login-apresentacao { padding: 1.15rem 1.25rem; }
+  .login-logo { width: 42px; height: 40px; }
+  .login-identidade strong { font-size: 1.15rem; }
+  .login-area { padding: 2.2rem 1.25rem; align-items: flex-start; }
+  .login-cartao h1 { font-size: 2rem; }
+}
+.sair-botao { border: 1px solid #d7e3e0; background: white; padding: 8px 13px; border-radius: 9px; cursor: pointer; font: inherit; font-weight: 700; color: #315e4b; }
+.sair-botao:hover { background: #eff7f1; }
+#menu button[hidden] { display: none !important; }
+body.perfil-colaborador .busca-global,body.perfil-colaborador #sino { display: none !important; }
+
+
+/* Identidade corporativa da tela de acesso */
+.login-layout { grid-template-columns: minmax(0, 1.05fr) minmax(440px, .95fr); }
+.login-apresentacao { justify-content: center; align-items: center; background: radial-gradient(ellipse at 48% 44%, #075b36 0%, #003b2a 50%, #00271f 100%); padding: 3rem; }
+.login-apresentacao::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, #42aa4b22 0%, transparent 28%, transparent 72%, #e9a51d1a 100%); pointer-events: none; }
+.login-apresentacao::after { width: 95%; height: 35%; border: 0; border-radius: 50% 50% 0 0; right: -18%; bottom: -29%; transform: rotate(-16deg); box-shadow: 0 -9px 0 #e6a522, 0 -19px 0 #146b37; }
+.login-marca-central { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; text-align: center; gap: .1rem; width: 100%; }
+.login-emblema { display: block; width: clamp(180px, 25vw, 315px); max-width: 75%; height: auto; object-fit: contain; margin-bottom: -1rem; }
+.login-marca-central strong { font-family: system-ui, sans-serif; font-weight: 800; font-size: clamp(2rem, 3.8vw, 4rem); line-height: 1.08; letter-spacing: -.035em; color: #fff; }
+.login-entrar { background: #005338; }
+.login-entrar:hover { background: #08764c; }
+.login-dicas { border-left-color: #268b3b; }
+@media (max-width: 900px) { .login-layout { grid-template-columns: 1fr; } .login-apresentacao { min-height: 245px; padding: 1.5rem; } .login-emblema { width: 110px; margin-bottom: -.4rem; } .login-marca-central strong { font-size: 1.7rem; } }
+@media (max-width: 520px) { .login-apresentacao { min-height: 190px; } .login-emblema { width: 85px; } .login-marca-central strong { font-size: 1.4rem; } }
+
+/* Tela de login corporativa - referência aprovada */
+.login-layout { grid-template-columns: 52.5% minmax(0,1fr); }
+.login-apresentacao { min-height:100vh; background: radial-gradient(ellipse at 50% 45%, #064b36 0%, #003d2c 52%, #002b23 100%); isolation:isolate; }
+.login-apresentacao::before { background: linear-gradient(136deg, #168b4438 0%, transparent 25%), radial-gradient(ellipse at 110% 110%, #075b3b 0%, transparent 40%); }
+.login-apresentacao::after { width:125%;height:44%;right:-28%;bottom:-37%;border-radius:50%;transform:rotate(-15deg);box-shadow:0 -14px 0 #dca534,0 -23px 0 #075f39,0 -25px 0 #59a743; }
+.login-marca-central { gap:0; }
+.login-emblema { width:clamp(160px,16vw,235px);margin:0 auto 1rem;filter:drop-shadow(0 6px 12px #0002); }
+.login-marca-central strong { font-size:clamp(2.4rem,4vw,4.2rem);line-height:1.06;letter-spacing:-.035em; }
+.login-area { background:#fafbfa; }
+.login-cartao { width:min(100%,560px); }
+.login-etiqueta { display:block; letter-spacing:.19em; padding-bottom:1rem; position:relative; }
+.login-etiqueta::after { content:'';position:absolute;left:12rem;right:0;top:.42rem;height:1px;background:#b3d2c1; }
+.login-cartao h1 { border-left:5px solid #218d39;padding-left:1.15rem;font-size:clamp(2.2rem,3.4vw,3.2rem); }
+.login-cartao form { gap:1.3rem; }
+.login-cartao input,.login-cartao select { min-height:60px;border-radius:11px;background:#fff; }
+.login-entrar { min-height:65px;border-radius:10px;font-size:1.1rem;margin-top:.3rem; }
+.login-dicas { margin-top:2rem;padding:1.35rem 1.5rem;border-radius:10px;background:#f2faf3;border-color:#b9d5bd;border-left:4px solid #218d39; }
+@media(max-width:900px){.login-layout{grid-template-columns:1fr}.login-apresentacao{min-height:265px}.login-emblema{width:110px;margin-bottom:.4rem}.login-marca-central strong{font-size:1.8rem}.login-area{min-height:auto}}
+@media(max-width:520px){.login-apresentacao{min-height:215px}.login-emblema{width:85px}.login-marca-central strong{font-size:1.5rem}.login-etiqueta::after{display:none}}
+
+/* Logo do login em alta resolução (800 px): um pouco maior no computador, sem borrar em telas nítidas */
+.login-emblema { width: clamp(200px, 21vw, 300px); }
+@media (max-width: 900px) { .login-emblema { width: 120px; } }
+@media (max-width: 520px) { .login-emblema { width: 96px; } }

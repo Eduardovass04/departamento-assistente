@@ -55,7 +55,9 @@ export function quintoDiaUtil(ano, mes, { feriados = [], contarSabado = true } =
 }
 
 function dataDaObrigacao(ob, ano, mes, opcoes) {
-  if (ob.tipo === 'quintoDiaUtil') return quintoDiaUtil(ano, mes, opcoes);
+  // O 5º dia útil pode cair em sábado (contado como útil para a folha). Pelo mesmo critério de segurança
+  // das demais obrigações, o sistema antecipa para o dia útil anterior (sexta-feira ou véspera do feriado).
+  if (ob.tipo === 'quintoDiaUtil') return anteciparParaDiaUtil(quintoDiaUtil(ano, mes, opcoes), opcoes.feriados);
   return anteciparParaDiaUtil(new Date(ano, mes - 1, ob.dia), opcoes.feriados);
 }
 

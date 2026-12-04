@@ -1,14 +1,74 @@
 import { PROCEDIMENTOS, COLABORADORES, HOLERITE_MODELO } from './dados.js';
 import { responder } from './chat.js';
 import { calcularCusto, lancamentoProvisoes, PARAMETROS } from './custo.js';
+import { icone } from './icones.js';
 import { listarPrazos, statusFerias, formatarISO } from './prazos.js';
 import {
   SITUACOES, ROTULO_SITUACAO, SALARIO_MINIMO, formatarCPF, mascararCPF, adicionarColaborador,
-  editarColaborador, removerColaborador, carregarColaboradores, emQuadro, filtrarColaboradores, resumoFolha,
+  editarColaborador, removerColaborador, carregarColaboradores, emQuadro, filtrarColaboradores, resumoFolha, validarAtestado,
 } from './cadastro.js';
 
 const $ = (sel, raiz = document) => raiz.querySelector(sel);
 const raiz = $('#conteudo');
+// Contas demonstrativas: não são autenticação real. Nunca usar com dados pessoais reais.
+const CONTAS_DEMO = Object.freeze({
+  gestor: { senha: 'gestor123', nome: 'Gestor de RH', cargo: 'Gestor / Departamento Pessoal', perfil: 'gestor' },
+  colaborador: { senha: 'colaborador123', nome: 'Colaborador de demonstração', cargo: 'Colaborador', perfil: 'colaborador' },
+});
+let sessao = null;
+const acessoPermitido = (tela) => sessao?.perfil === 'gestor' || (sessao?.perfil === 'colaborador' && tela === 'portal');
+function atualizarAcesso() {
+  document.body.classList.toggle('sem-sessao', !sessao);
+  document.body.classList.toggle('perfil-colaborador', sessao?.perfil === 'colaborador');
+  document.querySelectorAll('#menu button').forEach((b) => { b.hidden = !acessoPermitido(b.dataset.view); });
+  const usuario = document.querySelector('.usuario');
+  if (usuario && sessao) usuario.innerHTML = `<span class="iniciais" aria-hidden="true">${sessao.perfil === 'gestor' ? 'RH' : 'CO'}</span><div><strong>${sessao.nome}</strong><small>${sessao.cargo}</small></div>`;
+}
+function mostrarLogin(erro = '') {
+  sessao = null;
+  atualizarAcesso();
+  $('#acesso').innerHTML = `<div class="login-layout">
+    <section class="login-apresentacao" aria-label="Apresentação da plataforma">
+      <div class="login-marca-central" aria-label="Grupo Norte Alimentos S.A.">
+        <img class="login-emblema" src="./logo-grupo-norte.png" width="800" height="571" decoding="async" alt="Símbolo da marca Grupo Norte Alimentos, folha verde com detalhe dourado">
+        <strong>Grupo Norte<br>Alimentos S.A.</strong>
+      </div>
+    </section>
+    <section class="login-area" aria-label="Acesso ao sistema">
+      <div class="login-cartao">
+        <div class="login-marca-mobile"><svg viewBox="0 0 48 44" aria-hidden="true"><path d="M5 36C4 16 20 3 43 4c1 21-10 34-31 34z" fill="#4caf50"/><path d="M8 37C18 25 28 16 40 8" stroke="#d9f2db" stroke-width="2" fill="none"/></svg><strong>Grupo Norte Alimentos S.A.</strong></div>
+        <span class="login-etiqueta">DP ASSISTENTE</span>
+        <h1>Acesse sua conta</h1>
+        <p>Entre para continuar no ambiente de Departamento Pessoal.</p>
+        <form id="form-login" autocomplete="off">
+          <div class="login-campo"><label for="login-perfil">Perfil de acesso</label>
+          <select id="login-perfil"><option value="gestor">Gestor / RH</option><option value="colaborador">Colaborador</option></select></div>
+          <div class="login-campo"><label for="login-senha">Senha</label>
+          <input id="login-senha" type="password" required placeholder="Digite sua senha" autocomplete="off"></div>
+          <p id="login-erro" class="login-erro" role="alert">${erro}</p>
+          <button class="login-entrar" type="submit">Entrar no sistema <span aria-hidden="true">→</span></button>
+        </form>
+        <div class="login-dicas"><strong>Acesso para demonstração</strong><span>Gestor / RH: <code>gestor123</code></span><span>Colaborador: <code>colaborador123</code></span></div>
+        <small>Protótipo acadêmico com dados fictícios. Este acesso é demonstrativo e não substitui autenticação real.</small>
+      </div>
+    </section>
+  </div>`;
+  $('#form-login').onsubmit = (e) => {
+    e.preventDefault();
+    const perfil = $('#login-perfil').value;
+    const conta = CONTAS_DEMO[perfil];
+    if (!conta || $('#login-senha').value !== conta.senha) {
+      $('#login-erro').textContent = 'Senha incorreta para o perfil selecionado.';
+      return;
+    }
+    sessao = { nome: conta.nome, cargo: conta.cargo, perfil: conta.perfil };
+    if (perfil === 'colaborador') estado.colaborador = null;
+    $('#acesso').innerHTML = '';
+    atualizarAcesso();
+    irPara(perfil === 'gestor' ? 'inicio' : 'portal');
+  };
+}
+
 const brl = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const dataBR = (d) => d.toLocaleDateString('pt-BR');
 const hoje = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
@@ -22,7 +82,7 @@ const guardar = {
 const ROTULO_STATUS = { ok: 'No prazo', atencao: 'Atenção', urgente: 'Urgente', vencida: 'Vencida', em_aquisicao: 'Em aquisição' };
 const selo = (s) => `<span class="selo ${s}">${ROTULO_STATUS[s]}</span>`;
 
-const estado = { procedimento: PROCEDIMENTOS[0].id, mensagens: [], colaborador: null };
+const estado = { procedimento: PROCEDIMENTOS[0].id, mensagens: [], colaborador: null, digitando: false };
 
 // Cadastro de colaboradores: vem do navegador ou, na primeira vez, dos dados de demonstração.
 const CHAVE_COLABORADORES = 'colaboradores:v1';
@@ -30,36 +90,54 @@ let colaboradores = carregarColaboradores(guardar.ler(CHAVE_COLABORADORES, null)
 const salvarColaboradores = () => guardar.gravar(CHAVE_COLABORADORES, colaboradores);
 
 /* ---------- Painel ---------- */
+const ILUSTRACAO = `<svg class="ilustra" viewBox="0 0 320 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M0 170C60 150 120 70 210 40c40-14 80-12 110-4V0H0z" fill="#d4ebd6" opacity=".7"/><rect x="120" y="38" width="170" height="104" rx="8" fill="#26384a"/><rect x="128" y="46" width="154" height="88" rx="4" fill="#dbe7ee"/><path d="M100 148h210l12 10H88z" fill="#c4ced6"/><g fill="#3fa34a"><path d="M52 150c-12-34 4-62 22-76 6 28 2 56-22 76z"/><path d="M52 150c10-26 30-40 48-44-4 24-22 42-48 44z"/></g><rect x="40" y="148" width="26" height="18" rx="3" fill="#8a9aa6"/><rect x="224" y="124" width="26" height="22" rx="4" fill="#fff" stroke="#b8c4cc"/></svg>`;
+
 function telaInicio() {
   const prazos = listarPrazos(hoje());
-  const urgentes = prazos.filter((p) => p.status !== 'ok');
   const feriasAlerta = emQuadro(colaboradores).filter((c) => ['atencao', 'urgente', 'vencida'].includes(statusFerias(c, hoje()).status));
+  const atencao = prazos.filter((p) => p.status !== 'ok');
+  const alertas = atencao.map((p) => ({ cor: p.status === 'urgente' ? 'vm' : 'am', texto: `${p.nome} em ${dataBR(p.data)}.`, urgente: p.status === 'urgente' }));
+  if (feriasAlerta.length) alertas.push({ cor: 'am', texto: `Há ${feriasAlerta.length} colaborador(es) com férias próximas do limite.` });
+  const noPrazo = prazos.length - atencao.length;
+  if (noPrazo) alertas.push({ cor: '', texto: `${noPrazo} prazo(s) de obrigação mensal dentro do prazo.` });
+  const data = new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' });
   raiz.innerHTML = `
-    <h1>Painel do dia</h1>
-    <p class="sub">As rotinas do DP continuam funcionando mesmo quando alguém falta: procedimentos escritos, prazos com alerta e dúvidas respondidas com base no que a própria empresa definiu.</p>
-    <div class="grade">
-      <section class="painel">
-        <h2>Próximo vencimento</h2>
-        <p class="destaque">${dataBR(prazos[0].data)}</p>
-        <p>${esc(prazos[0].nome)} ${selo(prazos[0].status)}</p>
-      </section>
-      <section class="painel">
-        <h2>Prazos que pedem atenção</h2>
-        <p class="destaque">${urgentes.length}</p>
-        <p class="nota">de ${prazos.length} obrigações acompanhadas</p>
-      </section>
-      <section class="painel">
-        <h2>Férias perto do limite</h2>
-        <p class="destaque">${feriasAlerta.length}</p>
-        <p class="nota">${feriasAlerta.length ? feriasAlerta.map((c) => esc(c.nome)).join(', ') : 'Nenhum colaborador em risco'}</p>
-      </section>
+    <div class="cabeca">
+      <div><h1>Painel do DP</h1><p class="sub">Acompanhe os principais prazos, demandas e rotinas do Departamento Pessoal.</p></div>
+      <div class="hoje">${icone('calendar')} Hoje, ${esc(data)}</div>
     </div>
-    <section class="painel">
-      <h2>Cenário de demonstração</h2>
+    <div class="cards3">
+      <section class="cartao verde"><span class="quadro">${icone('calendar', 28)}</span><div>
+        <h2>Próximo vencimento</h2><p class="grande">${dataBR(prazos[0].data)}</p>
+        <p style="margin:0">${esc(prazos[0].nome)} ${prazos[0].status === 'urgente' ? '<span class="pilula">Urgente</span>' : selo(prazos[0].status)}</p></div></section>
+      <section class="cartao amarelo"><span class="quadro">${icone('clipboard', 28)}</span><div>
+        <h2>Prazos que pedem atenção</h2><p class="grande">${atencao.length}</p><p style="margin:0">de ${prazos.length} obrigações acompanhadas</p></div></section>
+      <section class="cartao azul"><span class="quadro">${icone('umbrella', 28)}</span><div>
+        <h2>Férias perto do limite</h2><p class="grande">${feriasAlerta.length}</p>
+        <p style="margin:0">${feriasAlerta.length ? feriasAlerta.map((c) => esc(c.nome)).join(', ') : 'Nenhum colaborador em risco'}</p></div></section>
+    </div>
+    <section class="demo"><div>
+      <h2>${icone('spark', 26)} Cenário de demonstração</h2>
       <p>A analista de folha faltou e o substituto precisa fechar a folha. Ele abre o assistente e pergunta como fazer.</p>
-      <button class="botao sinal" id="demo">Fazer a pergunta ao assistente</button>
-    </section>`;
+      <button class="botao" id="demo">${icone('play', 16)} Fazer a pergunta ao assistente</button></div>${ILUSTRACAO}</section>
+    <div class="duas-col">
+      <section class="painel"><div class="titulo-sec"><h2>${icone('bolt')} Ações rápidas</h2></div>
+        <div class="acoes">
+          <button class="acao" data-ir="novo">${icone('userplus')}Cadastrar colaborador</button>
+          <button class="acao" data-ir="procedimentos">${icone('doc')}Consultar procedimentos</button>
+          <button class="acao" data-ir="prazos">${icone('calendarcheck')}Registrar férias</button>
+          <button class="acao" data-ir="simulador">${icone('coins')}Simular custo de contratação</button>
+        </div></section>
+      <section class="painel"><div class="titulo-sec"><h2>${icone('bell')} Alertas e pendências</h2>
+        <button class="ver-todos" data-ir="prazos">Ver todos ${icone('arrow', 16)}</button></div>
+        <ul class="alertas">${alertas.map((a) => `<li><span class="bola ${a.cor}"></span>${esc(a.texto)}${a.urgente ? '<span class="pilula">Urgente</span>' : ''}</li>`).join('')}</ul></section>
+    </div>`;
   $('#demo').onclick = () => { irPara('assistente'); enviar('Como fecho a folha de pagamento?'); };
+  raiz.querySelectorAll('[data-ir]').forEach((b) => {
+    b.onclick = () => {
+      if (b.dataset.ir === 'novo') { cad.aviso = null; cad.form = { id: null, valores: FORM_VAZIO(), erros: {} }; irPara('colaboradores'); $('#f-nome')?.focus(); } else irPara(b.dataset.ir);
+    };
+  });
 }
 
 /* ---------- Procedimentos ---------- */
@@ -115,11 +193,42 @@ const SUGESTOES = [
   'Como dar férias para um vendedor?',
 ];
 
+// Sugestões fixas + sugestões montadas com os dados do cadastro
+function sugestoesDoChat() {
+  const primeiro = emQuadro(colaboradores)[0];
+  if (!primeiro) return SUGESTOES;
+  const nome = primeiro.nome.split(' ')[0];
+  const cidade = primeiro.cidade.replace(/\s*\(.*\)/, '');
+  return [...SUGESTOES, `Quando vencem as férias de ${nome}?`, `Quanto custa ${nome} para a empresa?`, `Quais colaboradores trabalham em ${cidade}?`];
+}
+
+// Avatares em SVG (funcionam offline). O avatar é decorativo; o rótulo para leitores de tela vem do texto oculto.
+const ICONE_ASSISTENTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="currentColor"/></svg>';
+const ICONE_USUARIO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>';
+const avatar = (tipo) => `<span class="avatar ${tipo}" aria-hidden="true">${tipo === 'bot' ? ICONE_ASSISTENTE : ICONE_USUARIO}</span>`;
+
+const linhaDeMensagem = (tipo, conteudo, rotulo) => `
+  <div class="linha-msg ${tipo}">
+    ${avatar(tipo)}
+    <div class="msg ${tipo}"><span class="so-leitor">${rotulo}: </span>${conteudo}</div>
+  </div>`;
+
+const htmlDigitando = () => `
+  <div class="linha-msg bot" id="digitando">
+    ${avatar('bot')}
+    <div class="msg bot"><span class="so-leitor">O assistente está digitando</span><span class="pontos" aria-hidden="true"><span></span><span></span><span></span></span></div>
+  </div>`;
+
 function htmlMensagem(m) {
-  if (m.autor === 'usuario') return `<div class="msg usuario">${esc(m.texto)}</div>`;
+  if (m.autor === 'usuario') return linhaDeMensagem('usuario', esc(m.texto), 'Você');
   const passos = m.passos ? `<ol>${m.passos.map((p) => `<li>${esc(p)}</li>`).join('')}</ol>` : '';
-  const fonte = m.procedimento ? `<button class="fonte" data-proc="${m.procedimento.id}">Fonte: ${esc(m.procedimento.titulo)}</button>` : '';
-  return `<div class="msg bot"><p>${esc(m.texto)}</p>${passos}${fonte}</div>`;
+  const linhas = m.linhas?.length ? `<ul>${m.linhas.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : '';
+  const extra = m.extra ? `<p><strong>${esc(m.extra)}</strong></p>` : '';
+  let fonte = '';
+  if (m.procedimento) fonte = `<button class="fonte" data-proc="${m.procedimento.id}">Fonte: ${esc(m.procedimento.titulo)}</button>`;
+  else if (m.aba) fonte = `<button class="fonte" data-aba="${m.aba}">Fonte: ${esc(m.fonte)}</button>`;
+  else if (m.sugestao) fonte = `<button class="fonte" data-proc="${m.sugestao.id}">Ver procedimento: ${esc(m.sugestao.titulo)}</button>`;
+  return linhaDeMensagem('bot', `<p>${esc(m.texto)}</p>${linhas}${passos}${extra}${fonte}`, 'Assistente');
 }
 
 function telaAssistente() {
@@ -132,9 +241,10 @@ function telaAssistente() {
         <input id="pergunta" placeholder="Digite sua dúvida sobre o DP" autocomplete="off" aria-label="Pergunta">
         <button class="botao" type="submit">Perguntar</button>
       </form>
-      <div class="chips">${SUGESTOES.map((s) => `<button type="button" class="chip">${esc(s)}</button>`).join('')}</div>
+      <div class="chips">${sugestoesDoChat().map((s) => `<button type="button" class="chip">${esc(s)}</button>`).join('')}</div>
     </section>`;
   desenharChat();
+  aplicarEstadoDigitando();
   $('#form').onsubmit = (e) => { e.preventDefault(); const i = $('#pergunta'); enviar(i.value); i.value = ''; };
   raiz.querySelectorAll('.chip').forEach((c) => { c.onclick = () => enviar(c.textContent); });
   $('#pergunta').focus();
@@ -144,19 +254,40 @@ function desenharChat() {
   const chat = $('#chat');
   if (!chat) return;
   chat.innerHTML = estado.mensagens.length
-    ? estado.mensagens.map(htmlMensagem).join('')
+    ? estado.mensagens.map(htmlMensagem).join('') + (estado.digitando ? htmlDigitando() : '')
     : '<p class="vazio">Faça uma pergunta ou escolha uma das sugestões abaixo.</p>';
   chat.querySelectorAll('.fonte').forEach((b) => {
-    b.onclick = () => { estado.procedimento = b.dataset.proc; irPara('procedimentos'); };
+    b.onclick = () => {
+      if (b.dataset.aba) { irPara(b.dataset.aba); return; }
+      estado.procedimento = b.dataset.proc;
+      irPara('procedimentos');
+    };
   });
   chat.scrollTop = chat.scrollHeight;
 }
 
+// Pausa curta antes da resposta, só para dar ritmo à conversa (a resposta já está calculada em milissegundos).
+const ATRASO_DIGITANDO_MS = 500;
+
+// Enquanto o assistente "digita", bloqueia novas perguntas para as respostas não se embaralharem.
+function aplicarEstadoDigitando() {
+  raiz.querySelectorAll('#form input, #form button, .chip').forEach((el) => { el.disabled = estado.digitando; });
+}
+
 function enviar(pergunta) {
-  if (!pergunta.trim()) return;
+  if (!pergunta.trim() || estado.digitando) return;
   estado.mensagens.push({ autor: 'usuario', texto: pergunta });
-  estado.mensagens.push({ autor: 'bot', ...responder(pergunta, PROCEDIMENTOS) });
+  estado.digitando = true;
   desenharChat();
+  aplicarEstadoDigitando();
+  setTimeout(() => {
+    estado.mensagens.push({ autor: 'bot', ...responder(pergunta, PROCEDIMENTOS, { colaboradores, hoje: hoje() }) });
+    estado.digitando = false;
+    desenharChat(); // se a pessoa saiu da tela, a resposta aparece quando ela voltar
+    aplicarEstadoDigitando();
+    const campo = $('#pergunta');
+    if (campo) campo.focus();
+  }, ATRASO_DIGITANDO_MS);
 }
 
 /* ---------- Prazos e férias ---------- */
@@ -192,7 +323,7 @@ function telaPortal() {
     raiz.innerHTML = '<h1>Portal do colaborador</h1><p class="vazio">Nenhum colaborador no quadro. Cadastre alguém na aba Colaboradores.</p>';
     return;
   }
-  const c = quadro.find((x) => x.id === estado.colaborador) ?? quadro[0];
+  const c = sessao?.perfil === 'colaborador' ? quadro[0] : (quadro.find((x) => x.id === estado.colaborador) ?? quadro[0]);
   estado.colaborador = c.id;
   const descontos = HOLERITE_MODELO.descontos.map(([nome, pct]) => [nome, c.salario * pct]);
   const totalDesc = descontos.reduce((s, [, v]) => s + v, 0);
@@ -201,10 +332,10 @@ function telaPortal() {
   raiz.innerHTML = `
     <h1>Portal do colaborador</h1>
     <p class="sub">Quem trabalha em rota acessa holerite, férias e atestados em um único lugar, sem depender de mensagens e arquivos soltos.</p>
-    <div class="painel">
-      <label for="colab">Entrar como</label>
+    ${sessao?.perfil === 'gestor' ? `<div class="painel">
+      <label for="colab">Visualizar colaborador (demonstração)</label>
       <select id="colab">${quadro.map((x) => `<option value="${x.id}" ${x.id === c.id ? 'selected' : ''}>${esc(x.nome)}, ${esc(x.cargo)}</option>`).join('')}</select>
-    </div>
+    </div>` : `<div class="painel"><strong>Meu portal</strong><p>Exibição ilustrativa do primeiro colaborador ativo da base fictícia.</p></div>`}
     <div class="grade">
       <section class="painel">
         <h2>Holerite (exemplo)</h2>
@@ -228,18 +359,26 @@ function telaPortal() {
       <h2>Enviar atestado</h2>
       <form id="atestado">
         <div class="linha-campos">
-          <div class="campo"><label for="at-data">Data do atestado</label><input type="date" id="at-data" required></div>
+          <div class="campo"><label for="at-data">Data do atestado</label><input type="date" id="at-data" max="${formatarISO(hoje())}" required></div>
           <div class="campo"><label for="at-dias">Dias de afastamento</label><input type="number" id="at-dias" min="1" value="1" required></div>
         </div>
+        <p class="erro" id="at-erro" role="alert" hidden></p>
         <button class="botao" type="submit">Enviar atestado</button>
       </form>
       <h3 style="margin-top:1rem">Atestados enviados</h3>
       ${atestados.length ? `<table><tbody>${atestados.map((a) => `<tr><td>${dataBR(new Date(a.data + 'T00:00:00'))}</td><td>${a.dias} dia(s)</td><td>Recebido pelo DP</td></tr>`).join('')}</tbody></table>` : '<p class="vazio">Nenhum atestado enviado.</p>'}
     </section>`;
-  $('#colab').onchange = (e) => { estado.colaborador = Number(e.target.value); telaPortal(); };
+  if ($('#colab')) $('#colab').onchange = (e) => { estado.colaborador = Number(e.target.value); telaPortal(); };
   $('#atestado').onsubmit = (e) => {
     e.preventDefault();
-    atestados.unshift({ data: $('#at-data').value, dias: Number($('#at-dias').value) });
+    const r = validarAtestado({ data: $('#at-data').value, dias: $('#at-dias').value }, { hoje: hoje(), existentes: atestados, admissao: c.admissao });
+    if (!r.ok) {
+      const msg = $('#at-erro');
+      msg.textContent = Object.values(r.erros).join(' ');
+      msg.hidden = false;
+      return;
+    }
+    atestados.unshift(r.valores);
     guardar.gravar(`atestados:${c.id}`, atestados);
     telaPortal();
   };
@@ -433,12 +572,12 @@ function telaColaboradores() {
       </div>
     </section>
     <section class="painel privacidade">
-      <h2>Aviso</h2>
+      <h2>Cuidados com dados pessoais (LGPD)</h2>
       <ul>
         <li>O CPF aparece mascarado na lista e só é mostrado por inteiro ao editar.</li>
         <li>Coletamos só o necessário para as rotinas do DP. O portal não exibe o CPF.</li>
         <li>Ao excluir, os atestados guardados do colaborador também são apagados. Para quem saiu, prefira marcar como <strong>Desligado</strong> e manter o histórico pelo prazo legal.</li>
-        <li>Neste protótipo os dados ficam apenas neste navegador e são fictícios.</li>
+        <li>Neste protótipo os dados ficam apenas neste navegador e são fictícios. Um sistema real precisaria de login, controle de acesso e banco de dados protegido.</li>
       </ul>
       <button class="botao claro" id="restaurar">Restaurar dados de demonstração</button>
     </section>`;
@@ -511,11 +650,31 @@ function telaColaboradores() {
 const TELAS = { inicio: telaInicio, colaboradores: telaColaboradores, procedimentos: telaProcedimentos, assistente: telaAssistente, prazos: telaPrazos, portal: telaPortal, simulador: telaSimulador };
 
 function irPara(nome) {
+  if (!sessao) { mostrarLogin(); return; }
+  if (!TELAS[nome] || !acessoPermitido(nome)) nome = sessao.perfil === 'gestor' ? 'inicio' : 'portal';
   document.querySelectorAll('#menu button').forEach((b) => b.classList.toggle('ativo', b.dataset.view === nome));
   TELAS[nome]();
   if (nome !== 'assistente') raiz.focus({ preventScroll: true });
   history.replaceState(null, '', '#' + nome);
 }
 
+/* ---------- Barra superior e menu ---------- */
+document.querySelectorAll('#menu button').forEach((b) => { b.innerHTML = `${icone(b.dataset.icone)}<span>${b.textContent}</span>`; });
+$('#produto').innerHTML = `${icone('users', 26)}<span>DP Assistente</span>`;
+$('#alternar-menu').innerHTML = icone('menu', 26);
+$('#ico-busca').innerHTML = icone('search', 20);
+const urgentes = listarPrazos(hoje()).some((p) => p.status === 'urgente');
+$('#sino').innerHTML = icone('bell', 24) + (urgentes ? '<span class="ponto"></span>' : '');
+$('#sino').onclick = () => irPara('prazos');
+$('#sair').onclick = () => { history.replaceState(null, '', location.pathname); mostrarLogin(); };
+$('#alternar-menu').onclick = () => { const l = $('.lateral'); l.style.display = l.style.display === 'none' ? '' : 'none'; document.body.style.gridTemplateColumns = l.style.display === 'none' ? '1fr' : ''; };
+$('#busca-global').onkeydown = (e) => {
+  if (e.key !== 'Enter' || !e.target.value.trim()) return;
+  const texto = e.target.value; e.target.value = '';
+  if (sessao?.perfil !== 'gestor') return;
+  irPara('assistente'); enviar(texto);
+};
+document.addEventListener('keydown', (e) => { if (sessao?.perfil === 'gestor' && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#busca-global').focus(); } });
+
 document.querySelectorAll('#menu button').forEach((b) => { b.onclick = () => irPara(b.dataset.view); });
-irPara(TELAS[location.hash.slice(1)] ? location.hash.slice(1) : 'inicio');
+mostrarLogin();

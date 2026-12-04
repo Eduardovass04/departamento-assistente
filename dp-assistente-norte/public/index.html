@@ -6,25 +6,45 @@
   <title>DP Assistente | Grupo Norte Alimentos</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="sem-sessao">
+  <div id="acesso" class="acesso-overlay"></div>
   <aside class="lateral">
-    <div class="marca">
-      <strong>DP Assistente</strong>
-      <span>Grupo Norte Alimentos S.A.</span>
+    <div class="logo">
+      <svg width="52" height="48" viewBox="0 0 48 44" aria-hidden="true"><path d="M5 36C4 16 20 3 43 4c1 21-10 34-31 34z" fill="#4caf50"/><path d="M8 37C18 25 28 16 40 8" stroke="#d9f2db" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+      <strong>Grupo Norte<br>Alimentos S.A.</strong>
     </div>
+    <hr>
+    <div class="produto" id="produto"></div>
     <nav id="menu" aria-label="Seções">
-      <button data-view="inicio" class="ativo">Painel</button>
-      <button data-view="colaboradores">Colaboradores</button>
-      <button data-view="procedimentos">Procedimentos</button>
-      <button data-view="assistente">Assistente</button>
-      <button data-view="prazos">Prazos e férias</button>
-      <button data-view="portal">Portal do colaborador</button>
-      <button data-view="simulador">Custo de contratação</button>
+      <button data-view="inicio" data-icone="home" class="ativo">Painel</button>
+      <button data-view="colaboradores" data-icone="users">Colaboradores</button>
+      <button data-view="procedimentos" data-icone="doc">Procedimentos</button>
+      <button data-view="assistente" data-icone="spark">Assistente</button>
+      <button data-view="prazos" data-icone="calendar">Prazos e férias</button>
+      <button data-view="portal" data-icone="monitor">Portal do colaborador</button>
+      <button data-view="simulador" data-icone="coins">Custo de contratação</button>
     </nav>
+    <svg class="predio" viewBox="0 0 300 120" aria-hidden="true"><path d="M20 118V60l60-24 60 24v58M60 118V80h40v38M150 118V70h70v48M0 112c80-6 180-26 300-62" fill="none" stroke="#2b4a63" stroke-width="2"/><path d="M0 108c90-4 190-24 300-62" fill="none" stroke="#3fa34a" stroke-width="5"/></svg>
     <p class="aviso-lateral">Protótipo acadêmico com dados fictícios. Confira as regras na legislação vigente.</p>
   </aside>
 
-  <main id="conteudo" tabindex="-1"></main>
+  <div class="coluna">
+    <header class="topo">
+      <button class="icone-botao" id="alternar-menu" aria-label="Mostrar ou ocultar o menu"></button>
+      <label class="busca-global">
+        <span id="ico-busca"></span>
+        <input id="busca-global" type="search" placeholder="Buscar colaboradores, procedimentos ou dúvidas..." aria-label="Buscar ou perguntar ao assistente">
+        <kbd>Ctrl + K</kbd>
+      </label>
+      <button class="icone-botao sino" id="sino" aria-label="Ver prazos e alertas"></button>
+      <button id="sair" class="sair-botao" type="button" title="Encerrar sessão">Sair</button>
+      <div class="usuario">
+        <span class="iniciais" aria-hidden="true">FE</span>
+        <div><strong>Francisco Eduardo</strong><small>Analista de DP</small></div>
+      </div>
+    </header>
+    <main id="conteudo" tabindex="-1"></main>
+  </div>
 
   <script type="module" src="js/app.js"></script>
 </body>
