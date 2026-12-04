@@ -4,7 +4,7 @@ import {
   cpfValido, formatarCPF, mascararCPF, somenteDigitos, validarColaborador,
   adicionarColaborador, editarColaborador, removerColaborador, proximoId,
   carregarColaboradores, emQuadro, filtrarColaboradores, custoDoColaborador,
-  resumoFolha, SALARIO_MINIMO,
+  resumoFolha, SALARIO_MINIMO, validarAtestado,
 } from '../public/js/cadastro.js';
 import { COLABORADORES } from '../public/js/dados.js';
 
@@ -243,4 +243,39 @@ test('resumo da folha com lista vazia', () => {
   assert.equal(r.ativos, 0);
   assert.equal(r.totalMensal, 0);
   assert.deepEqual(r.porCidade, []);
+});
+
+/* ----- Atestados ----- */
+const hojeAt = new Date(2026, 10, 27); // 27/11/2026
+const optAt = (extra = {}) => ({ hoje: hojeAt, existentes: [], admissao: '2025-03-10', ...extra });
+
+test('atestado de hoje e de dias passados é aceito', () => {
+  assert.equal(validarAtestado({ data: '2026-11-27', dias: 1 }, optAt()).ok, true);
+  assert.equal(validarAtestado({ data: '2026-11-20', dias: 3 }, optAt()).ok, true);
+});
+
+test('atestado com data futura é recusado', () => {
+  const r = validarAtestado({ data: '2026-11-28', dias: 1 }, optAt());
+  assert.equal(r.ok, false);
+  assert.match(r.erros.data, /futuro/);
+});
+
+test('atestado anterior à admissão, data inválida e dias inválidos são recusados', () => {
+  assert.equal(validarAtestado({ data: '2025-01-01', dias: 1 }, optAt()).ok, false);
+  assert.equal(validarAtestado({ data: '2026-02-31', dias: 1 }, optAt()).ok, false);
+  assert.equal(validarAtestado({ data: '2026-11-10', dias: 0 }, optAt()).ok, false);
+  assert.equal(validarAtestado({ data: '2026-11-10', dias: 1.5 }, optAt()).ok, false);
+});
+
+test('atestado duplicado (mesma data) é recusado', () => {
+  const r = validarAtestado({ data: '2026-11-10', dias: 1 }, optAt({ existentes: [{ data: '2026-11-10', dias: 1 }] }));
+  assert.equal(r.ok, false);
+  assert.match(r.erros.geral, /já foi enviado/);
+});
+
+test('atestado cujo período se sobrepõe a outro é recusado; períodos separados passam', () => {
+  const existentes = [{ data: '2026-11-10', dias: 3 }]; // 10 a 12
+  assert.equal(validarAtestado({ data: '2026-11-12', dias: 1 }, optAt({ existentes })).ok, false);
+  assert.equal(validarAtestado({ data: '2026-11-08', dias: 3 }, optAt({ existentes })).ok, false);
+  assert.equal(validarAtestado({ data: '2026-11-13', dias: 1 }, optAt({ existentes })).ok, true);
 });

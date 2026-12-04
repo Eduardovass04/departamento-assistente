@@ -107,3 +107,20 @@ test('férias: usa feriasPendentesDesde quando informado', () => {
   assert.equal(formatarISO(s.fimAquisitivo), '2026-02-05');
   assert.equal(formatarISO(s.limite), '2027-02-05');
 });
+
+test('folha: 5º dia útil em sábado é antecipado para sexta (set e dez/2026)', () => {
+  const folha = OBRIGACOES.find((o) => o.id === 'folha');
+  for (const [base, esperado] of [['2026-09-01', '2026-09-04'], ['2026-12-01', '2026-12-04']]) {
+    const p = proximoPrazo(data(base), folha);
+    assert.equal(formatarISO(p.data), esperado);
+    assert.notEqual(p.data.getDay(), 6);
+  }
+});
+
+test('folha nunca cai em fim de semana em nenhum mês de 2026', () => {
+  const folha = OBRIGACOES.find((o) => o.id === 'folha');
+  for (let m = 1; m <= 12; m++) {
+    const dia = proximoPrazo(new Date(2026, m - 1, 1), folha).data.getDay();
+    assert.ok(dia !== 0 && dia !== 6, `mês ${m}`);
+  }
+});
